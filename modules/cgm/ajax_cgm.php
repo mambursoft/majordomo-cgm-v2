@@ -7,6 +7,7 @@ if(empty($session->data['USER_NAME'])){http_response_code(403);echo json_encode(
 include_once(DIR_MODULES.'cgm/cgm.class.php'); $m=new cgm(); $op=isset($_REQUEST['op'])?preg_replace('/[^a-z_]/','',$_REQUEST['op']):'summary';
 if($op==='fetch'){echo json_encode($m->api(array('op'=>'fetch')));exit;}
 if($op==='summary'){echo json_encode($m->summary(isset($_REQUEST['hours'])?(int)$_REQUEST['hours']:24));exit;}
+if($op==='predict'){echo json_encode($m->predict());exit;}
 if($op==='bolus'){echo json_encode($m->calculateBolus((float)(isset($_REQUEST['glucose'])?$_REQUEST['glucose']:0),(float)(isset($_REQUEST['carbs'])?$_REQUEST['carbs']:0)));exit;}
 if($op==='injections'){
  if(isset($_POST['save'])){ $m->saveInjection(array('ts'=>(int)(isset($_POST['ts'])?$_POST['ts']:time()),'type'=>isset($_POST['type'])?$_POST['type']:'actual','insulin'=>(float)(isset($_POST['insulin'])?$_POST['insulin']:0),'carbs'=>(float)(isset($_POST['carbs'])?$_POST['carbs']:0),'notes'=>isset($_POST['notes'])?$_POST['notes']:'','status'=>isset($_POST['status'])?$_POST['status']:'done')); }
