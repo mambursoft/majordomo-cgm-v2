@@ -32,3 +32,10 @@ TIR >= 70%, TBR < 4%, TAR < 25% (ADA 2026), GMI, AGP-подібний вигля
 
 ## 8. Діагностика
 No entries — перевірте URL/токен. Chart render failed — потрібен PHP GD.
+## Взаємодія з TabCalorie
+
+- Увімкніть `TABCALORIE_ENABLED` (за замовчуванням увімкнено).
+- Модуль читає добові вуглеводи з локальної таблиці `tabcalorie_days` (`DAY_DATE`, `CARBOHYDRATE`) і показує їх у картці TabCalorie та в `summary` як `carbs_today`.
+- При наявності таблиці `tabcalorie_entries` страви за останні 2 дні потрапляють у `cgm_treatments` як `Meal Bolus` з дедуплікацією за часом.
+- Через `api(op=tabcalorie)` модуль віддає поточні вуглеводи, ХО та глобальні значення TabCalorie.
+- TabCalorie, у свою чергу, показує останнє значення глюкози, стан, напрямок і прогноз CGM. Це локальна інтеграція без зовнішніх запитів.
