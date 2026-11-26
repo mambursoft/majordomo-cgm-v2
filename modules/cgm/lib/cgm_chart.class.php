@@ -3,8 +3,10 @@
 class cgmChart {
  public function png($hours=24,$width=1200,$height=420){
   if(!function_exists('imagecreatetruecolor'))return '';
-  $from=time()-(int)$hours*3600; $rows=SQLSelect("SELECT TS,SGV FROM cgm_readings WHERE TS>=".$from." ORDER BY TS");
-  $n=count($rows); if(!$n)return '';
+  $all=SQLSelect("SELECT TS,SGV FROM cgm_readings ORDER BY TS DESC LIMIT 5000"); $n=count($all); if(!$n)return '';
+  $minTs=(int)$all[$n-1]['TS']; $maxTs=(int)$all[0]['TS'];
+  $span=max((int)$hours*3600,(int)(($maxTs-$minTs)*1.1)+3600); $from=$maxTs-$span;
+  $rows=array(); foreach($all as $r){if((int)$r['TS']>=$from)$rows[]=$r;} $rows=array_reverse($rows);
   $im=imagecreatetruecolor($width,$height); $white=imagecolorallocate($im,255,255,255);
   $grid=imagecolorallocate($im,230,230,230); $band=imagecolorallocate($im,225,245,225);
   $line=imagecolorallocate($im,41,128,185); $food=imagecolorallocate($im,39,174,96);

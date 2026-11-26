@@ -5,6 +5,10 @@
   <div class="mjd-cgm-card"><h3>Summary 24h</h3><pre id="cgm_summary">Loading...</pre>
    <button class="btn btn-primary btn-sm" onclick="cgmLoad('fetch')">Fetch now</button>
    <button class="btn btn-default btn-sm" onclick="cgmChart()">Refresh chart</button>
+   <div class="form-group" style="margin-top:8px;"><label>Системний чарт (якщо є)</label>
+    <select id="cgm_system_chart" class="form-control"><option value="0">— Використати PHP/GD —</option>[#begin SYSTEM_CHARTS#]<option value="[#ID#]">[#TITLE#]</option>[#end SYSTEM_CHARTS#]</select>
+    <button class="btn btn-default btn-sm" onclick="cgmChart('system')">Показати системний чарт</button>
+   </div>
    <img id="cgm_chart" alt="Chart" style="max-width:100%;height:auto;">
   </div>
   <div class="mjd-cgm-card"><h3>Bolus calculator</h3>
@@ -39,7 +43,7 @@
 <script>
 function cgmMsg(t){document.getElementById('cgm_msg').textContent=t;}
 function cgmLoad(op){fetch('/modules/cgm/ajax_cgm.php?op='+op,{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(d){document.getElementById('cgm_summary').textContent=JSON.stringify(d,null,2);cgmMsg(op+' loaded');});}
-function cgmChart(){fetch('/modules/cgm/ajax_cgm.php?op=chart',{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(d){if(d.status==='ok'){document.getElementById('cgm_chart').src=d.url;cgmMsg('Chart updated');}else cgmMsg(d.msg);});}
+function cgmChart(mode){var url='/modules/cgm/ajax_cgm.php?op=chart';if(mode==='system'){url+='&mode=system&chart_id='+document.getElementById('cgm_system_chart').value;}fetch(url,{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(d){if(d.status==='ok'){document.getElementById('cgm_chart').src=d.url;cgmMsg('Chart updated ('+(d.source||'gd')+')');}else cgmMsg(d.msg);});}
 function cgmBolus(){var g=document.getElementById('cgm_glucose').value,c=document.getElementById('cgm_carbs').value;fetch('/modules/cgm/ajax_cgm.php?op=bolus&glucose='+g+'&carbs='+c,{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(d){document.getElementById('cgm_bolus').textContent=JSON.stringify(d,null,2);});}
 function cgmSaveInjection(){var f=new FormData();f.append('save',1);['ts','type','insulin','carbs','status','notes'].forEach(function(k){f.append(k,document.getElementById('inj_'+k).value);});fetch('/modules/cgm/ajax_cgm.php?op=injections',{method:'POST',body:f,credentials:'same-origin'}).then(function(r){return r.json();}).then(function(d){cgmMsg('Injection saved');cgmInjections();});}
 function cgmInjections(){fetch('/modules/cgm/ajax_cgm.php?op=injections',{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(d){document.getElementById('cgm_injections').textContent=JSON.stringify(d.rows,null,2);});}

@@ -2,8 +2,8 @@
 header('Content-Type: application/json; charset=utf-8');
 chdir(dirname(__FILE__).'/../../');
 include_once('./config.php'); include_once('./lib/loader.php'); include_once('./load_settings.php');
-$session=new session('prj'); include_once(DIR_MODULES.'control_access/control_access.class.php'); $access=new control_access();
-if(!$access->checkAccess('cgm')){http_response_code(403);echo json_encode(array('status'=>'error','msg'=>'Access denied'));exit;}
+$session=new session('prj');
+if(empty($session->data['USER_NAME'])){http_response_code(403);echo json_encode(array('status'=>'error','msg'=>'Access denied'));exit;}
 include_once(DIR_MODULES.'cgm/cgm.class.php'); $m=new cgm(); $op=isset($_REQUEST['op'])?preg_replace('/[^a-z_]/','',$_REQUEST['op']):'summary';
 if($op==='fetch'){echo json_encode($m->api(array('op'=>'fetch')));exit;}
 if($op==='summary'){echo json_encode($m->summary(isset($_REQUEST['hours'])?(int)$_REQUEST['hours']:24));exit;}
@@ -13,8 +13,18 @@ if($op==='injections'){
  $rows=SQLSelect('SELECT * FROM cgm_injections ORDER BY TS DESC LIMIT 100'); echo json_encode(array('status'=>'ok','rows'=>$rows)); exit;
 }
 if($op==='chart'){
+ $mode=isset($_REQUEST['mode'])?preg_replace('/[^a-z]/','',$_REQUEST['mode']):''; $m->getConfig();
+ if($mode=='')$mode=$m->config['CHART_MODE'];
+ if($mode==='system'){
+  $cid=isset($_REQUEST['chart_id'])?(int)$_REQUEST['chart_id']:(int)$m->config['SYSTEM_CHART_ID'];
+  if($cid>0&&file_exists(DIR_MODULES.'charts/charts.class.php')){
+   include_once(DIR_MODULES.'charts/charts.class.php'); $charts=new charts(); $url=$charts->getImage($cid,420,1200);
+   if($url){echo json_encode(array('status'=>'ok','url'=>$url,'source'=>'system'));exit;}
+  }
+  echo json_encode(array('status'=>'error','msg'=>'System chart unavailable, use GD mode'));exit;
+ }
  require_once(DIR_MODULES.'cgm/lib/cgm_chart.class.php'); $c=new cgmChart(); $bin=$c->png(isset($_REQUEST['hours'])?(int)$_REQUEST['hours']:24);
- $dir=ROOT.'cms/cached/cgm'; if(!is_dir($dir))@mkdir($dir,0777,true); $file=$dir.'/chart.png'; if($bin!==''&&file_put_contents($file,$bin)!==false){echo json_encode(array('status'=>'ok','url'=>BASE_URL.'/cms/cached/cgm/chart.png?t='.time()));}else{echo json_encode(array('status'=>'error','msg'=>'Chart render failed'));} exit;
+ $dir=ROOT.'cms/cached/cgm'; if(!is_dir($dir))@mkdir($dir,0777,true); $file=$dir.'/chart.png'; if($bin!==''&&file_put_contents($file,$bin)!==false){echo json_encode(array('status'=>'ok','url'=>BASE_URL.'/cms/cached/cgm/chart.png?t='.time(),'source'=>'gd'));}else{echo json_encode(array('status'=>'error','msg'=>'Chart render failed'));} exit;
 }
 if($op==='push'){
  $m->getConfig(); $url=rtrim($m->config['NS_URL'],'/').'/api/v1/treatments.json';
