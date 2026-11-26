@@ -1,0 +1,53 @@
+<?php
+/** CGM module: Nightscout + Juggluco + TabCalorie + injections. PHP 7.3, no Python. */
+class cgm extends module
+{
+ function __construct(){ $this->name='cgm'; $this->title='CGM / Nightscout'; $this->module_category='<#LANG_SECTION_APPLICATIONS#>'; $this->checkInstalled(); }
+ function getConfig(){ include_once(ROOT.'config.php'); $this->config=array(); $rec=SQLSelectOne("SELECT ID,DATA FROM modules WHERE NAME='".$this->name."'"); $this->module_id=isset($rec['ID'])?(int)$rec['ID']:0; if(!empty($rec['DATA'])){$this->config=@unserialize($rec['DATA']);} if(!is_array($this->config))$this->config=array();
+  $def=array('SOURCE'=>'nightscout','NS_URL'=>'','NS_SECRET'=>'','JUGGLUCO_URL'=>'http://127.0.0.1:17580','LOW'=>4.0,'VERY_LOW'=>3.0,'TARGET'=>7.0,'HIGH'=>10.0,'VERY_HIGH'=>13.9,'ICR'=>10,'ISF'=>3,'NOTIFY_SCRIPT'=>'','CALENDAR_SCRIPT'=>'','STALE_MIN'=>5,'TABCALORIE_TABLE'=>'tabcalorie_entries','POLL_MIN'=>5);
+  foreach($def as $k=>$v){ if(!isset($this->config[$k]))$this->config[$k]=$v; }
+ }
+ function saveConfig(){ if(!$this->module_id)$this->getConfig(); if(!$this->module_id)return; SQLUpdate('modules',array('ID'=>$this->module_id,'DATA'=>serialize($this->config))); }
+ function admin(&$out){ $this->getConfig(); foreach($this->config as $k=>$v)$out[$k]=$v; $labels=array('SOURCE'=>'Source','NS_URL'=>'Nightscout URL','NS_SECRET'=>'Nightscout API secret','JUGGLUCO_URL'=>'Juggluco URL','LOW'=>'Low mmol/l','VERY_LOW'=>'Very low mmol/l','TARGET'=>'Target mmol/l','HIGH'=>'High mmol/l','VERY_HIGH'=>'Very high mmol/l','ICR'=>'Insulin/carbs ratio (g per unit)','ISF'=>'Insulin sensitivity (mmol per unit)','NOTIFY_SCRIPT'=>'Notify script','CALENDAR_SCRIPT'=>'Google Calendar script','STALE_MIN'=>'Stale alert minutes','TABCALORIE_TABLE'=>'TabCalorie table','POLL_MIN'=>'Poll minutes'); foreach($this->config as $k=>$v){$out['CONFIG'][]=array('KEY'=>$k,'TITLE'=>isset($labels[$k])?$labels[$k]:$k,'VALUE'=>$v);} if($this->mode=='update'){ foreach(array_keys($this->config) as $k){ $v=gr(strtolower($k)); if($v!==''||isset($_POST[strtolower($k)])) $this->config[$k]=$v; } $this->saveConfig(); $this->redirect('?'); } }
+ function api($params){ $op=isset($params['op'])?$params['op']:''; if($op=='fetch')return $this->updateFromSource(); if($op=='summary')return $this->summary(24); if($op=='bolus')return $this->calculateBolus((float)(isset($params['glucose'])?$params['glucose']:0),(float)(isset($params['carbs'])?$params['carbs']:0)); return array('status'=>'error','msg'=>'Unknown op'); }
+ function request($url,$secret=''){ if(!$url)return ''; $ch=curl_init(); curl_setopt($ch,CURLOPT_URL,$url); curl_setopt($ch,CURLOPT_RETURNTRANSFER,1); curl_setopt($ch,CURLOPT_TIMEOUT,15); $h=array('Accept: application/json'); if($secret!=='')$h[]='API-SECRET: '.sha1($secret); curl_setopt($ch,CURLOPT_HTTPHEADER,$h); $body=curl_exec($ch); $err=curl_error($ch); $code=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE); mjdCurlClose($ch); if($err||$code<200||$code>=300)return ''; return $body; }
+ function sourceUrl($path){ $src=$this->config['SOURCE']; $base=($src=='juggluco')?rtrim($this->config['JUGGLUCO_URL'],'/'):rtrim($this->config['NS_URL'],'/'); if(!$base)return ''; return $base.$path; }
+ function updateFromSource(){ $this->getConfig(); $body=$this->request($this->sourceUrl('/api/v1/entries.json?count=288'),$this->config['NS_SECRET']); $entries=json_decode($body,true); if(!is_array($entries))return array('status'=>'error','msg'=>'No entries'); $n=0; $last=false; foreach($entries as $e){ if(!is_array($e)||!isset($e['sgv']))continue; $ts=isset($e['date'])?(int)($e['date']/1000):time(); SQLExec("INSERT INTO cgm_readings (TS,SGV,DELTA,DIRECTION,RAW) VALUES (".$ts.",".(float)$e['sgv'].",".(float)(isset($e['delta'])?$e['delta']:0).",'".DBSafe(isset($e['direction'])?$e['direction']:'')."','".DBSafe(json_encode($e))."') ON DUPLICATE KEY UPDATE SGV=VALUES(SGV)"); $n++; $last=$e; }
+  if($last)$this->processEntry($last); $this->syncTreatments(); return array('status'=>'ok','saved'=>$n,'last'=>$last); }
+ function syncTreatments(){ $body=$this->request($this->sourceUrl('/api/v1/treatments.json?count=100'),$this->config['NS_SECRET']); $treatments=json_decode($body,true); if(!is_array($treatments))return 0; $n=0; foreach($treatments as $t){ if(!is_array($t)||!isset($t['created_at']))continue; $ts=strtotime($t['created_at']); if(!$ts)continue; SQLExec("INSERT INTO cgm_treatments (TS,EVENT,CARBS,INSULIN,RAW) VALUES (".$ts.",'".DBSafe(isset($t['eventType'])?$t['eventType']:'')."',".(float)(isset($t['carbs'])?$t['carbs']:0).",".(float)(isset($t['insulin'])?$t['insulin']:0).",'".DBSafe(json_encode($t))."') ON DUPLICATE KEY UPDATE RAW=VALUES(RAW)"); $n++; } return $n; }
+ function statusName($v){ if($v<$this->config['VERY_LOW'])return 'critical_low'; if($v<$this->config['LOW'])return 'low'; if($v<=$this->config['HIGH'])return 'normal'; if($v<$this->config['VERY_HIGH'])return 'high'; return 'critical_high'; }
+ function processEntry($e){ $v=(float)$e['sgv']/18; $status=$this->statusName($v); $prev=SQLSelectOne("SELECT SGV FROM cgm_readings WHERE TS<".(int)($e['date']/1000)." ORDER BY TS DESC LIMIT 1"); $prev_v=$prev['SGV']?((float)$prev['SGV']/18):0; setGlobal('CGM.value',round($v,1)); setGlobal('CGM.status',$status); setGlobal('CGM.timestamp',time()); setGlobal('CGM.direction',isset($e['direction'])?$e['direction']:''); if($status!=$prev_v && $prev_v>0){ $method='on'.$status; if(method_exists($this,$method))$this->$method($v,$e); $this->notify('CGM: '.$status.' '.round($v,1).' mmol/l',$status); $this->calendarSync($status,round($v,1)); } if($status=='low'||$status=='critical_low')$this->onLow($v,$e); if($status=='high'||$status=='critical_high')$this->onHigh($v,$e); }
+ function onCriticalLow($v,$e){ $this->notify('Критична гіпоглікемія: '.$v,'critical'); }
+ function onLow($v,$e){ $this->notify('Гіпоглікемія: '.$v,'warning'); }
+ function onNormal($v,$e){ }
+ function onHigh($v,$e){ $this->notify('Гіперглікемія: '.$v,'warning'); }
+ function onCriticalHigh($v,$e){ $this->notify('Критична гіперглікемія: '.$v,'critical'); }
+ function onStale($minutes){ $this->notify('Немає даних CGM '.$minutes.' хв','critical'); }
+ function notify($msg,$level){ $script=trim($this->config['NOTIFY_SCRIPT']); if($script!=='' && function_exists('runScript')){ runScript($script,array('msg'=>$msg,'level'=>$level,'source'=>'cgm')); } DebMes($msg,'cgm'); }
+ function calendarSync($status,$v){ $script=trim($this->config['CALENDAR_SCRIPT']); if($script!=='' && function_exists('runScript')){ runScript($script,array('summary'=>date('H:i').' '.$v.' mmol/l','description'=>$status,'colorId'=>$status=='normal'?2:($status=='critical_low'||$status=='critical_high'?11:6))); } }
+ function calculateBolus($glucose,$carbs){ $target=(float)$this->config['TARGET']; $isf=(float)$this->config['ISF']; $icr=(float)$this->config['ICR']; if($isf<=0)$isf=3; if($icr<=0)$icr=10; $correction=($glucose-$target)/$isf; $food=$carbs/$icr; return array('status'=>'ok','correction'=>round($correction,1),'food'=>round($food,1),'total'=>round(max(0,$correction+$food),1)); }
+ function tabcalorieCarbs($date){ $t=SQLSelectOne("SELECT SUM(CARBOHYDRATE) AS CARBS FROM ".$this->config['TABCALORIE_TABLE']." WHERE DATE='".DBSafe($date)."'"); return (float)($t['CARBS']?$t['CARBS']:0); }
+ function summary($hours=24){ $from=time()-(int)$hours*3600; $rows=SQLSelect("SELECT SGV,TS FROM cgm_readings WHERE TS>=".$from); $n=count($rows); if(!$n)return array('status'=>'error','msg'=>'No readings'); $low=0;$normal=0;$high=0;$sum=0; foreach($rows as $r){$v=(float)$r['SGV']/18;$sum+=$v;if($v<$this->config['LOW'])$low++;elseif($v<=$this->config['HIGH'])$normal++;else $high++;} return array('status'=>'ok','count'=>$n,'average'=>round($sum/$n,1),'tir'=>round($normal/$n*100,1),'tbr'=>round($low/$n*100,1),'tar'=>round($high/$n*100,1),'gmi'=>round(3.31+0.02392*($sum/$n*18.018),1)); }
+ function saveInjection($data){ $ts=isset($data['ts'])?(int)$data['ts']:time(); $type=in_array(isset($data['type'])?$data['type']:'',array('actual','planned'),true)?$data['type']:'actual'; SQLExec("INSERT INTO cgm_injections (TS,TYPE,INSULIN,CARBS,NOTES,STATUS) VALUES (".$ts.",'".$type."',".(float)(isset($data['insulin'])?$data['insulin']:0).",".(float)(isset($data['carbs'])?$data['carbs']:0).",'".DBSafe(isset($data['notes'])?$data['notes']:'')."','".(isset($data['status'])?DBSafe($data['status']):'done')."')"); return array('status'=>'ok'); }
+ function install($data=''){ parent::install(); }
+ function uninstall(){ SQLDropTable('cgm_readings'); SQLDropTable('cgm_treatments'); SQLDropTable('cgm_injections'); parent::uninstall(); }
+ function dbInstall($data){ $data=<<<EOD
+cgm_readings: TS int(11) NOT NULL DEFAULT '0'
+cgm_readings: SGV float NOT NULL DEFAULT '0'
+cgm_readings: DELTA float NOT NULL DEFAULT '0'
+cgm_readings: DIRECTION varchar(50) NOT NULL DEFAULT ''
+cgm_readings: RAW text
+cgm_treatments: TS int(11) NOT NULL DEFAULT '0'
+cgm_treatments: EVENT varchar(100) NOT NULL DEFAULT ''
+cgm_treatments: CARBS float NOT NULL DEFAULT '0'
+cgm_treatments: INSULIN float NOT NULL DEFAULT '0'
+cgm_treatments: RAW text
+cgm_injections: ID int(10) unsigned NOT NULL auto_increment
+cgm_injections: TS int(11) NOT NULL DEFAULT '0'
+cgm_injections: TYPE varchar(20) NOT NULL DEFAULT 'actual'
+cgm_injections: INSULIN float NOT NULL DEFAULT '0'
+cgm_injections: CARBS float NOT NULL DEFAULT '0'
+cgm_injections: NOTES varchar(255) NOT NULL DEFAULT ''
+cgm_injections: STATUS varchar(50) NOT NULL DEFAULT 'done'
+EOD; parent::dbInstall($data); }
+}
