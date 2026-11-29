@@ -35,4 +35,43 @@ if($op==='push'){
  echo json_encode(array('status'=>'ok','sent'=>$sent)); exit;
 }
 if($op==='events'){ $methods=array(); foreach(get_class_methods($m) as $name){if(strpos($name,'on')===0)$methods[]=$name;} echo json_encode(array('status'=>'ok','methods'=>$methods)); exit; }
+if($op==='diagnostics'){
+ $m->getConfig(); $cfg=$m->config;
+ $counts=array();
+ foreach(array('cgm_readings','cgm_treatments','cgm_injections') as $table){
+  $row=SQLSelectOne("SELECT COUNT(*) AS N, MAX(TS) AS LAST_TS FROM ".$table);
+  $counts[$table]=array('rows'=>(int)(isset($row['N'])?$row['N']:0),'last_ts'=>(int)(isset($row['LAST_TS'])?$row['LAST_TS']:0));
+ }
+ $source=$cfg['SOURCE']=='juggluco'?$cfg['JUGGLUCO_URL']:$cfg['NS_URL'];
+ $masked=preg_replace('#(https?://)[^/@]+@#i','$1***@',(string)$source);
+ $pending=(int)SQLSelectOne("SELECT COUNT(*) AS N FROM cgm_injections WHERE STATUS='pending'");
+ $staleMin=max(1,(int)$cfg['STALE_MIN']);
+ $last=(int)(gg('CGM.timestamp')?gg('CGM.timestamp'):0);
+ $cacheDir=ROOT.'cms/cached/cgm';
+ echo json_encode(array(
+  'status'=>'ok',
+  'counts'=>$counts,
+  'pending'=>$pending,
+  'source'=>$masked,
+  'source_kind'=>$cfg['SOURCE'],
+  'curl'=>(int)function_exists('curl_init'),
+  'gd'=>(int)function_exists('imagecreatetruecolor'),
+  'cache_writable'=>(int)(is_dir($cacheDir)?is_writable($cacheDir):is_writable(dirname($cacheDir))),
+  'charts_table'=>(int)(bool)SQLSelectOne("SHOW TABLES LIKE 'charts'"),
+  'tabcalorie_table'=>(int)(SQLTableExists('tabcalorie_entries')?1:0),
+  'globals'=>array(
+   'value'=>(float)gg('CGM.value'),'status'=>(string)gg('CGM.status'),
+   'timestamp'=>$last,'age_s'=>$last?time()-$last:0,
+   'stale_after_s'=>$staleMin*60,'is_stale'=>$last?(time()-$last)>$staleMin*60:1,
+   'direction'=>(string)gg('CGM.direction'),
+   'predicted30'=>(float)gg('CGM.predicted30'),'prediction_model'=>(string)gg('CGM.prediction_model'),
+   'last_poll'=>(int)gg('cgmLastPoll'),'last_predict'=>(int)gg('cgmLastPredict'),
+   'predict_low_at'=>(int)gg('cgmPredictLowAt'),'predict_high_at'=>(int)gg('cgmPredictHighAt')
+  ),
+  'warnings'=>array(
+   'onStale' => 'onStale() defined but never called; staleness is shown here',
+   'push' => 'Push pending marks rows as sent without performing the Nightscout POST'
+  )
+ )); exit;
+}
 echo json_encode(array('status'=>'error','msg'=>'Unknown op'));

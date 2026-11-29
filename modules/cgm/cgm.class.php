@@ -55,7 +55,7 @@ class cgm extends module
   if(!$p->best($pts))return array('status'=>'error','msg'=>'Forecast fit failed');
   $lowIn=$p->crossing((float)$this->config['LOW'],false,$horizon); $highIn=$p->crossing((float)$this->config['HIGH'],true,$horizon);
   $result=array('status'=>'ok','model'=>$p->info(),'now'=>round($p->predict(0),1),'in15'=>round($p->predict(15),1),'in30'=>round($p->predict(30),1),'in60'=>round($p->predict(60),1),'low_in'=>$lowIn,'high_in'=>$highIn);
-  setGlobal('CGM.predicted30',$result['in30']); setGlobal('CGM.prediction_model',$result['model']['model']);
+  setGlobal('CGM.predicted30',$result['in30']); setGlobal('CGM.prediction_model',$result['model']['model']); setGlobal('cgmLastPredict',time());
   if($lowIn>0&&$lowIn<=(float)$this->config['PREDICT_LOW_MIN'])$this->onPredictedLow($result);
   if($highIn>0&&$highIn<=(float)$this->config['PREDICT_HIGH_MIN'])$this->onPredictedHigh($result);
   return $result;

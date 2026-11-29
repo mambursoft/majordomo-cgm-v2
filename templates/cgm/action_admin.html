@@ -1,60 +1,205 @@
 <link rel="stylesheet" href="<#ROOTHTML#>templates/cgm/css/cgm.css" type="text/css">
 <div class="mjd-cgm">
- <div class="mjd-cgm-head"><h2>CGM / Nightscout</h2><span id="cgm_current">—</span></div>
- <div class="mjd-cgm-grid">
-  <div class="mjd-cgm-card"><h3>Summary 24h</h3><pre id="cgm_summary">Loading...</pre>
-   <button class="btn btn-primary btn-sm" onclick="cgmLoad('fetch')">Fetch now</button>
-   <button class="btn btn-default btn-sm" onclick="cgmChart()">Refresh chart</button>
-   <div class="form-group" style="margin-top:8px;"><label>Системний чарт (якщо є)</label>
-    <select id="cgm_system_chart" class="form-control"><option value="0">— Використати PHP/GD —</option>[#begin SYSTEM_CHARTS#]<option value="[#ID#]">[#TITLE#]</option>[#end SYSTEM_CHARTS#]</select>
-    <button class="btn btn-default btn-sm" onclick="cgmChart('system')">Показати системний чарт</button>
+ <div class="mjd-cgm-head">
+  <h2>CGM / Nightscout</h2>
+  <span class="mjd-cgm-current" id="cgm_current">—</span>
+ </div>
+
+ <div class="mjd-cgm-tabs" role="tablist">
+  <button type="button" class="mjd-cgm-tab active" data-tab="overview">Огляд</button>
+  <button type="button" class="mjd-cgm-tab" data-tab="chart">Графік</button>
+  <button type="button" class="mjd-cgm-tab" data-tab="predict">Прогноз</button>
+  <button type="button" class="mjd-cgm-tab" data-tab="bolus">Болюс</button>
+  <button type="button" class="mjd-cgm-tab" data-tab="injections">Ін'єкції</button>
+  <button type="button" class="mjd-cgm-tab" data-tab="tabcalorie">TabCalorie</button>
+  <button type="button" class="mjd-cgm-tab" data-tab="settings">Налаштування</button>
+  <button type="button" class="mjd-cgm-tab" data-tab="diagnostics">Діагностика</button>
+  <button type="button" class="mjd-cgm-tab" data-tab="help">Допомога</button>
+ </div>
+
+ <div class="mjd-cgm-panel" data-panel="overview">
+  <div class="mjd-cgm-grid">
+   <div class="mjd-cgm-card"><h3>Summary 24h</h3><pre id="cgm_summary">Loading...</pre>
+    <button type="button" class="btn btn-primary btn-sm" onclick="cgmLoad('fetch')">Fetch now</button>
+    <button type="button" class="btn btn-default btn-sm" data-goto="chart">Графік</button>
    </div>
-   <img id="cgm_chart" alt="Chart" style="max-width:100%;height:auto;">
-  </div>
-  <div class="mjd-cgm-card"><h3>Прогноз глюкози</h3><pre id="cgm_predict">—</pre>
-   <button class="btn btn-default btn-sm" onclick="cgmPredict()">Розрахувати прогноз</button>
-   <p class="help-block">Прогноз побудовано за трендом останніх показань. Не є медичною порадою.</p>
-  </div>
-  <div class="mjd-cgm-card"><h3>TabCalorie</h3><pre id="cgm_tabcalorie">—</pre>
-   <button class="btn btn-default btn-sm" onclick="cgmTabcalorie()">Оновити вуглеводи</button>
-   <p class="help-block">Добові вуглеводи надходять із локального модуля TabCalorie без зовнішніх запитів.</p>
-  </div><div class="mjd-cgm-card"><h3>Bolus calculator</h3>
-   <label>Glucose mmol/l</label><input id="cgm_glucose" class="form-control" value="7">
-   <label>Carbs g</label><input id="cgm_carbs" class="form-control" value="0">
-   <button class="btn btn-success btn-sm" onclick="cgmBolus()">Calculate</button><pre id="cgm_bolus"></pre>
+   <div class="mjd-cgm-card"><h3>Стани та події</h3><pre id="cgm_current_info">—</pre>
+    <p class="help-block">Значення CGM публікуються у властивостях об'єкта CGM і доступні сценаріям.</p>
+   </div>
   </div>
  </div>
- <div class="mjd-cgm-card"><h3>Injections (actual / planned)</h3>
-  <div class="form-row">
-   <input id="inj_ts" class="form-control" placeholder="timestamp" value="">
-   <select id="inj_type" class="form-control"><option value="actual">actual</option><option value="planned">planned</option></select>
-   <input id="inj_insulin" class="form-control" placeholder="insulin">
-   <input id="inj_carbs" class="form-control" placeholder="carbs">
-   <select id="inj_status" class="form-control"><option value="done">done</option><option value="pending">pending</option></select>
-   <input id="inj_notes" class="form-control" placeholder="notes">
-   <button class="btn btn-primary btn-sm" onclick="cgmSaveInjection()">Save</button>
-   <button class="btn btn-default btn-sm" onclick="cgmPush()">Push pending to Nightscout</button>
+
+ <div class="mjd-cgm-panel" data-panel="chart" hidden>
+  <div class="mjd-cgm-grid">
+   <div class="mjd-cgm-card"><h3>Графік глюкози</h3>
+    <img id="cgm_chart" alt="Chart" style="max-width:100%;height:auto;">
+    <label>Системний чарт (якщо є)</label>
+    <select id="cgm_system_chart" class="form-control"><option value="0">— Використати PHP/GD —</option>[#begin SYSTEM_CHARTS#]<option value="[#ID#]">[#TITLE#]</option>[#end SYSTEM_CHARTS#]</select>
+    <button type="button" class="btn btn-default btn-sm" onclick="cgmChart()">Оновити (PHP/GD)</button>
+    <button type="button" class="btn btn-default btn-sm" onclick="cgmChart('system')">Показати системний чарт</button>
+    <button type="button" class="btn btn-default btn-sm" data-goto="settings">Налаштувати CHART_MODE</button>
+   </div>
   </div>
-  <pre id="cgm_injections"></pre>
  </div>
- <div class="mjd-cgm-card"><h3>Settings</h3>
-  <form method="post" class="form">
-   [#begin CONFIG#]
-   <label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">
-   [#end CONFIG#]
-   <input type="hidden" name="mode" value="update"><button class="btn btn-primary btn-sm">Save</button>
+
+ <div class="mjd-cgm-panel" data-panel="predict" hidden>
+  <div class="mjd-cgm-grid">
+   <div class="mjd-cgm-card"><h3>Прогноз глюкози</h3><pre id="cgm_predict">—</pre>
+    <button type="button" class="btn btn-default btn-sm" onclick="cgmPredict()">Розрахувати прогноз</button>
+    <button type="button" class="btn btn-default btn-sm" data-goto="settings">Пороги прогнозу</button>
+    <p class="help-block">Прогноз побудовано за трендом останніх показань. Не є медичною порадою.</p>
+   </div>
+  </div>
+ </div>
+
+ <div class="mjd-cgm-panel" data-panel="bolus" hidden>
+  <div class="mjd-cgm-grid">
+   <div class="mjd-cgm-card"><h3>Калькулятор болюса</h3>
+    <label>Глюкоза, ммоль/л</label><input id="cgm_glucose" class="form-control" value="7">
+    <label>Вуглеводи, г</label><input id="cgm_carbs" class="form-control" value="0">
+    <button type="button" class="btn btn-success btn-sm" onclick="cgmBolus()">Розрахувати</button>
+    <pre id="cgm_bolus"></pre>
+    <button type="button" class="btn btn-default btn-sm" data-goto="settings">ICR / ISF</button>
+   </div>
+  </div>
+ </div>
+
+ <div class="mjd-cgm-panel" data-panel="injections" hidden>
+  <div class="mjd-cgm-grid">
+   <div class="mjd-cgm-card"><h3>Ін'єкції (actual / planned)</h3>
+    <div class="form-row">
+     <input id="inj_ts" class="form-control" placeholder="timestamp" value="">
+     <select id="inj_type" class="form-control"><option value="actual">actual</option><option value="planned">planned</option></select>
+     <input id="inj_insulin" class="form-control" placeholder="insulin">
+     <input id="inj_carbs" class="form-control" placeholder="carbs">
+     <select id="inj_status" class="form-control"><option value="done">done</option><option value="pending">pending</option></select>
+     <input id="inj_notes" class="form-control" placeholder="notes">
+     <button type="button" class="btn btn-primary btn-sm" onclick="cgmSaveInjection()">Зберегти</button>
+     <button type="button" class="btn btn-default btn-sm" onclick="cgmPush()">Push pending</button>
+    </div>
+    <pre id="cgm_injections"></pre>
+    <p class="help-block">Push pending позначає рядки як sent. Перевірте діагностику.</p>
+   </div>
+  </div>
+ </div>
+
+ <div class="mjd-cgm-panel" data-panel="tabcalorie" hidden>
+  <div class="mjd-cgm-grid">
+   <div class="mjd-cgm-card"><h3>TabCalorie</h3><pre id="cgm_tabcalorie">—</pre>
+    <button type="button" class="btn btn-default btn-sm" onclick="cgmTabcalorie()">Оновити вуглеводи</button>
+    <p class="help-block">Добові вуглеводи надходять із локального модуля TabCalorie без зовнішніх запитів.</p>
+   </div>
+  </div>
+ </div>
+
+ <div class="mjd-cgm-panel" data-panel="settings" hidden>
+  <form method="post" action="" class="form">
+   <div class="mjd-cgm-card">
+    <div class="settings-group">Джерело даних</div>
+    [#begin CONFIG#]
+    [#if KEY="SOURCE"#]<label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#if KEY="NS_URL"#]<label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#if KEY="NS_SECRET"#]<label>[#TITLE#]</label><input class="form-control" type="password" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#if KEY="JUGGLUCO_URL"#]<label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#end CONFIG#]
+    <div class="settings-group">Пороги, ммоль/л</div>
+    [#begin CONFIG#]
+    [#if KEY="VERY_LOW"#]<label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#if KEY="LOW"#]<label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#if KEY="TARGET"#]<label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#if KEY="HIGH"#]<label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#if KEY="VERY_HIGH"#]<label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#end CONFIG#]
+    <div class="settings-group">Болюс і прогноз</div>
+    [#begin CONFIG#]
+    [#if KEY="ICR"#]<label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#if KEY="ISF"#]<label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#if KEY="PREDICT_ENABLED"#]<label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#if KEY="PREDICT_WINDOW_MIN"#]<label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#if KEY="PREDICT_LOW_MIN"#]<label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#if KEY="PREDICT_HIGH_MIN"#]<label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#if KEY="PREDICT_HORIZON"#]<label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#end CONFIG#]
+    <div class="settings-group">Інтеграції та відображення</div>
+    [#begin CONFIG#]
+    [#if KEY="NOTIFY_SCRIPT"#]<label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#if KEY="CALENDAR_SCRIPT"#]<label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#if KEY="TABCALORIE_ENABLED"#]<label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#if KEY="TABCALORIE_TABLE"#]<label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#if KEY="TABCALORIE_DATE_COL"#]<label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#if KEY="CHART_MODE"#]<label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#if KEY="SYSTEM_CHART_ID"#]<label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#if KEY="STALE_MIN"#]<label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#if KEY="POLL_MIN"#]<label>[#TITLE#]</label><input class="form-control" name="[#KEY#]" value="[#VALUE#]">[#endif KEY#]
+    [#end CONFIG#]
+    <input type="hidden" name="mode" value="update">
+    <button type="submit" class="btn btn-primary btn-sm">Зберегти</button>
+   </div>
   </form>
  </div>
- <div id="cgm_msg"></div>
+
+ <div class="mjd-cgm-panel" data-panel="diagnostics" hidden>
+  <div class="mjd-cgm-grid">
+   <div class="mjd-cgm-card"><h3>Стан системи</h3><pre id="cgm_diagnostics">—</pre>
+    <button type="button" class="btn btn-default btn-sm" onclick="cgmDiagnostics()">Оновити</button>
+    <button type="button" class="btn btn-default btn-sm" onclick="cgmLoad('fetch')">Тестовий fetch</button>
+   </div>
+   <div class="mjd-cgm-card"><h3>Події та застереження</h3><pre id="cgm_events">—</pre>
+    <button type="button" class="btn btn-default btn-sm" onclick="cgmEvents()">Список on*</button>
+   </div>
+  </div>
+ </div>
+
+ <div class="mjd-cgm-panel" data-panel="help" hidden>
+  <div class="mjd-cgm-card">
+   <h3>Як користуватися</h3>
+   <p>1. Вкажіть джерело (Nightscout або Juggluco) у вкладці «Налаштування» і збережіть.</p>
+   <p>2. Натисніть «Fetch now» на вкладці «Огляд» — модуль завантажить показання та події.</p>
+   <p>3. Графік будується локально на PHP/GD; системний чарт можна вибрати у вкладці «Графік».</p>
+   <p>4. Прогноз використовує чотири моделі за трендом останніх показань (15/30/60 хв). Це не медична порада.</p>
+   <p>5. TIR/TBR/TAR — відсоток часу в цільовому, нижньому та верхньому діапазоні; GMI — оцінка глікованого гемоглобіну.</p>
+   <p>6. Обмеження ADA: TIR ≥ 70 %, TBR &lt; 4 %, TAR &lt; 25 %. Цілі узгоджуйте з лікарем.</p>
+   <p>7. Діагностика показує стан таблиць, свіжість даних і масковані адреси джерел.</p>
+   <p class="help-block">Модуль не є медичним пристроєм. Рішення щодо доз інсуліну ухвалює лікар.</p>
+  </div>
+ </div>
+
+ <div class="mjd-cgm-msg" id="cgm_msg" role="status" aria-live="polite"></div>
 </div>
 <script>
-function cgmMsg(t){document.getElementById('cgm_msg').textContent=t;}
-function cgmLoad(op){fetch('<#ROOTHTML#>modules/cgm/ajax_cgm.php?op='+op,{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(d){document.getElementById('cgm_summary').textContent=JSON.stringify(d,null,2);cgmMsg(op+' loaded');});}
-function cgmChart(mode){var url='<#ROOTHTML#>modules/cgm/ajax_cgm.php?op=chart';if(mode==='system'){url+='&mode=system&chart_id='+document.getElementById('cgm_system_chart').value;}fetch(url,{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(d){if(d.status==='ok'){document.getElementById('cgm_chart').src=d.url;cgmMsg('Chart updated ('+(d.source||'gd')+')');}else cgmMsg(d.msg);});}
-function cgmPredict(){fetch('<#ROOTHTML#>modules/cgm/ajax_cgm.php?op=predict',{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(d){document.getElementById('cgm_predict').textContent=JSON.stringify(d,null,2);cgmMsg('Прогноз оновлено');});}
-function cgmTabcalorie(){fetch('<#ROOTHTML#>modules/cgm/ajax_cgm.php?op=tabcalorie',{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(d){document.getElementById('cgm_tabcalorie').textContent=JSON.stringify(d,null,2);cgmMsg('TabCalorie оновлено');});}function cgmBolus(){var g=document.getElementById('cgm_glucose').value,c=document.getElementById('cgm_carbs').value;fetch('<#ROOTHTML#>modules/cgm/ajax_cgm.php?op=bolus&glucose='+g+'&carbs='+c,{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(d){document.getElementById('cgm_bolus').textContent=JSON.stringify(d,null,2);});}
-function cgmSaveInjection(){var f=new FormData();f.append('save',1);['ts','type','insulin','carbs','status','notes'].forEach(function(k){f.append(k,document.getElementById('inj_'+k).value);});fetch('<#ROOTHTML#>modules/cgm/ajax_cgm.php?op=injections',{method:'POST',body:f,credentials:'same-origin'}).then(function(r){return r.json();}).then(function(d){cgmMsg('Injection saved');cgmInjections();});}
-function cgmInjections(){fetch('<#ROOTHTML#>modules/cgm/ajax_cgm.php?op=injections',{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(d){document.getElementById('cgm_injections').textContent=JSON.stringify(d.rows,null,2);});}
-function cgmPush(){fetch('<#ROOTHTML#>modules/cgm/ajax_cgm.php?op=push',{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(d){cgmMsg('Pushed: '+d.sent);});}
-cgmLoad('summary');cgmPredict();cgmTabcalorie();cgmChart();cgmInjections();
+(function(){
+ function fetchJson(url,opts){return fetch(url,Object.assign({credentials:'same-origin'},opts||{})).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});}
+ function endpoint(op){return '<#ROOTHTML#>modules/cgm/ajax_cgm.php?op='+op;}
+ function txt(id,value){var el=document.getElementById(id);if(el)el.textContent=typeof value==='string'?value:JSON.stringify(value,null,2);}
+ window.cgmMsg=function(t){txt('cgm_msg',t);};
+ window.cgmLoad=function(op){fetchJson(endpoint(op)).then(function(d){txt('cgm_summary',d);cgmMsg(op+' loaded');}).catch(function(e){cgmMsg(String(e));});};
+ window.cgmChart=function(mode){var url=endpoint('chart');if(mode==='system'){var sel=document.getElementById('cgm_system_chart');url+='&mode=system&chart_id='+(sel?sel.value:0);}fetchJson(url).then(function(d){if(d.status==='ok'){var img=document.getElementById('cgm_chart');if(img)img.src=d.url;cgmMsg('Chart updated ('+(d.source||'gd')+')');}else cgmMsg(d.msg);}).catch(function(e){cgmMsg(String(e));});};
+ window.cgmPredict=function(){fetchJson(endpoint('predict')).then(function(d){txt('cgm_predict',d);cgmMsg('Прогноз оновлено');}).catch(function(e){cgmMsg(String(e));});};
+ window.cgmTabcalorie=function(){fetchJson(endpoint('tabcalorie')).then(function(d){txt('cgm_tabcalorie',d);cgmMsg('TabCalorie оновлено');}).catch(function(e){cgmMsg(String(e));});};
+ window.cgmBolus=function(){var g=document.getElementById('cgm_glucose').value,c=document.getElementById('cgm_carbs').value;fetchJson(endpoint('bolus')+'&glucose='+encodeURIComponent(g)+'&carbs='+encodeURIComponent(c)).then(function(d){txt('cgm_bolus',d);});};
+ window.cgmInjections=function(){fetchJson(endpoint('injections')).then(function(d){txt('cgm_injections',d.rows);});};
+ window.cgmSaveInjection=function(){var f=new FormData();f.append('save','1');['ts','type','insulin','carbs','status','notes'].forEach(function(k){var el=document.getElementById('inj_'+k);f.append(k,el?el.value:'');});fetchJson(endpoint('injections'),{method:'POST',body:f}).then(function(){cgmMsg('Injection saved');cgmInjections();});};
+ window.cgmPush=function(){fetchJson(endpoint('push')).then(function(d){cgmMsg('Pushed: '+d.sent);});};
+ window.cgmDiagnostics=function(){fetchJson(endpoint('diagnostics')).then(function(d){txt('cgm_diagnostics',d);var g=d.globals||{};txt('cgm_current',g.value+' ммоль/л / '+g.status+(g.is_stale?' (застаріло)':''));txt('cgm_current_info',{value:g.value,status:g.status,age_s:g.age_s,direction:g.direction,last_poll:g.last_poll,last_predict:g.last_predict});});};
+ window.cgmEvents=function(){fetchJson(endpoint('events')).then(function(d){txt('cgm_events',d.methods);});};
+
+ var loaded={};
+ function show(tab){
+  document.querySelectorAll('.mjd-cgm-tab').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-tab')===tab);});
+  document.querySelectorAll('.mjd-cgm-panel').forEach(function(p){p.hidden=p.getAttribute('data-panel')!==tab;});
+  try{sessionStorage.setItem('cgmTab',tab);}catch(e){}
+  if(loaded[tab])return;loaded[tab]=1;
+  if(tab==='overview'){cgmLoad('summary');cgmDiagnostics();}
+  if(tab==='chart')cgmChart();
+  if(tab==='predict')cgmPredict();
+  if(tab==='tabcalorie')cgmTabcalorie();
+  if(tab==='injections')cgmInjections();
+  if(tab==='diagnostics'){cgmDiagnostics();cgmEvents();}
+ }
+ document.querySelectorAll('.mjd-cgm-tab').forEach(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-tab'));});});
+ document.querySelectorAll('[data-goto]').forEach(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-goto'));});});
+ var start='overview';try{start=sessionStorage.getItem('cgmTab')||'overview';}catch(e){}
+ if(!document.querySelector('.mjd-cgm-tab[data-tab="'+start+'"]'))start='overview';
+ show(start);
+})();
 </script>

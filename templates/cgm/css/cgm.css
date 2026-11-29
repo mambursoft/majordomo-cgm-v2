@@ -1,13 +1,34 @@
-.mjd-cgm{box-sizing:border-box;max-width:100%;padding:16px;}
-.mjd-cgm-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap;}
-.mjd-cgm-head h2{margin:0;font-size:20px;}
-.mjd-cgm-grid{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0;}
-.mjd-cgm-card{flex:1 1 360px;min-width:0;background:var(--mj-color-surface,#f5f5f5);border:1px solid var(--mj-color-border,#ddd);border-radius:12px;padding:16px;}
-.mjd-cgm-card h3{margin-top:0;font-size:16px;}
-.mjd-cgm-card label{display:block;margin-top:8px;font-size:13px;}
-.mjd-cgm-card input,.mjd-cgm-card select{margin-bottom:6px;}
-.mjd-cgm .form-row{display:flex;gap:6px;flex-wrap:wrap;}
-.mjd-cgm .form-row input,.mjd-cgm .form-row select{flex:1 1 140px;min-width:0;}
-.mjd-cgm pre{white-space:pre-wrap;word-break:break-word;font-size:12px;}
-[data-theme="dark"] .mjd-cgm-card{background:var(--mj-color-surface,#2d2d2d)!important;border-color:var(--mj-color-border,#444)!important;color:var(--mj-color-fg,#eee)!important;}
-@media(max-width:767px){.mjd-cgm{padding:8px;}.mjd-cgm-grid{gap:10px;}}
+* { box-sizing: border-box; }
+.mjd-cgm { max-width: 1200px; margin: 0 auto; padding: 16px; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.mjd-cgm-head { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 10px; }
+.mjd-cgm-head h2 { margin: 0; }
+.mjd-cgm-current { font-variant-numeric: tabular-nums; font-size: 1.3rem; font-weight: 700; color: var(--mj-color-accent, #4a7c0f); }
+.mjd-cgm-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 16px; border-bottom: 1px solid var(--mj-color-border, #ddd); padding-bottom: 6px; }
+.mjd-cgm-tab { min-height: 44px; padding: 8px 14px; border: 1px solid var(--mj-color-border, #ddd); border-radius: 6px; background: var(--mj-color-surface, #f5f5f5); color: var(--mj-color-fg, #333); cursor: pointer; font-size: 14px; }
+.mjd-cgm-tab:hover { border-color: var(--mj-color-accent, #4a7c0f); }
+.mjd-cgm-tab.active { background: var(--mj-color-accent, #4a7c0f); border-color: var(--mj-color-accent, #4a7c0f); color: var(--mj-color-bg, #fff); font-weight: 700; }
+.mjd-cgm-panel[hidden] { display: none !important; }
+.mjd-cgm-grid { display: flex; flex-wrap: wrap; gap: 16px; margin: 12px 0; }
+.mjd-cgm-card { flex: 1 1 360px; min-width: 0; padding: 16px; border: 1px solid var(--mj-color-border, #ddd); border-radius: 12px; background: var(--mj-color-surface, #f5f5f5); color: var(--mj-color-fg, #333); }
+.mjd-cgm-card h3 { margin-top: 0; font-size: 16px; }
+.mjd-cgm-card label { display: block; margin-top: 8px; font-size: 13px; color: var(--mj-color-muted, #666); }
+.mjd-cgm-card input, .mjd-cgm-card select, .mjd-cgm-card textarea { min-height: 44px; margin-top: 4px; }
+.mjd-cgm-card .btn, .mjd-cgm .btn { min-height: 44px; }
+.mjd-cgm pre, .mjd-cgm .json-view { white-space: pre-wrap; word-break: break-word; font-size: 12px; max-height: 320px; overflow: auto; }
+.mjd-cgm .help-block { margin: 8px 0 0; font-size: 12px; color: var(--mj-color-muted, #666); }
+.mjd-cgm .form-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.mjd-cgm .form-row input, .mjd-cgm .form-row select { flex: 1 1 140px; }
+.mjd-cgm .settings-group { margin: 14px 0 6px; font-size: 13px; font-weight: 700; color: var(--mj-color-accent, #4a7c0f); }
+.mjd-cgm .goto { background: none; border: 0; color: var(--mj-color-link, #26648f); cursor: pointer; font-size: 12px; padding: 4px; }
+.mjd-cgm-msg { position: sticky; bottom: 0; padding: 8px; font-size: 13px; background: var(--mj-color-surface, #f5f5f5); }
+.mjd-cgm img { max-width: 100%; height: auto; }
+[data-theme="dark"] .mjd-cgm-card { background: #292a2d !important; color: #e8eaed !important; border-color: #3c4043 !important; }
+[data-theme="dark"] .mjd-cgm-tab { background: #292a2d; color: #e8eaed; border-color: #3c4043; }
+[data-theme="dark"] .mjd-cgm-tab.active { color: #202124; }
+@media (max-width: 767px) {
+  .mjd-cgm { padding: 8px; }
+  .mjd-cgm-grid { gap: 10px; }
+  .mjd-cgm-tabs { flex-wrap: nowrap; overflow-x: auto; }
+  .mjd-cgm-tab { flex: 0 0 auto; }
+  .mjd-cgm-card { flex: 1 1 100%; }
+}
